@@ -145,7 +145,7 @@ pub async fn create(
     if matches!(exists, Ok(Some(_))) {
         return conflict("script_id already exists");
     }
-    let row_id = uuid::Uuid::new_v4().to_string();
+    let row_id = super::short_id();
     let ts = table_schema.to_string();
     let mut q = Sql::new(
         "INSERT INTO scripts (id, script_id, script_name, page_url, icon_url, wake_up_urls, be_ready_urls, table_schema, is_active) VALUES (",

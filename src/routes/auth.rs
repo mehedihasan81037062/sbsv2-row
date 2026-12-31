@@ -59,7 +59,7 @@ pub async fn register(
         if matches!(exists, Ok(Some(_))) {
             continue;
         }
-        let row_id = uuid::Uuid::new_v4().to_string();
+        let row_id = super::short_id();
         let token = auth::random_token();
         let hash = auth::sha256_hex(&token);
         let mut q = Sql::new("INSERT INTO auth (id, full_script_id, script_id, token_hash, label) VALUES (");

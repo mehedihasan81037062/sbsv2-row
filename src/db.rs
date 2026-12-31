@@ -109,7 +109,7 @@ async fn upgrade_legacy_id(
                 .fetch_all(pool)
                 .await?;
         for k in keys {
-            let new_id = uuid::Uuid::new_v4().to_string();
+            let new_id = crate::routes::short_id();
             sqlx::query(&format!("UPDATE {table} SET id = $1 WHERE {natural_key} = $2"))
                 .bind(&new_id)
                 .bind(&k)

@@ -112,6 +112,13 @@ pub fn body_str(b: Option<&Value>, key: &str) -> Option<String> {
     b.and_then(|v| v.get(key).and_then(|x| x.as_str()).map(|s| s.to_string()))
 }
 
+pub fn short_id() -> String {
+    use rand::Rng;
+    const CS: &[u8] = b"abcdefghijklmnopqrstuvwxyz0123456789";
+    let mut rng = rand::thread_rng();
+    (0..16).map(|_| CS[rng.gen_range(0..36)] as char).collect()
+}
+
 pub fn ok(v: Value) -> (StatusCode, Body<Value>) {
     (StatusCode::OK, Body(v))
 }

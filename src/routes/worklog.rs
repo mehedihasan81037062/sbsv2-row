@@ -194,7 +194,7 @@ async fn enqueue_task(
     if !matches!(exists, Ok(Some(_))) {
         return Err(super::bad("unknown script_id"));
     }
-    let id = uuid::Uuid::new_v4().to_string();
+    let id = super::short_id();
     let indata_sql: Option<String> = match &indata {
         Value::Null => None,
         v => Some(v.to_string()),
@@ -345,6 +345,17 @@ pub async fn get_task(
     let Some(task_id) = super::body_str(b.as_ref(), "task_id") else {
         return super::bad("task_id is required");
     };
+    if let super::Caller::Worker(w) = &c {
+        if w.script_id == "demo" {
+            return super::forbidden();
+        }
+        if let Some(row) = fetch_task(&ctx, &task_id).await {
+            let t_sid: String = row.try_get("script_id").unwrap_or_default();
+            if t_sid != w.script_id {
+                return super::forbidden();
+            }
+        }
+    }
     if claim(&ctx, &task_id, worker.as_deref()).await {
         let Some(row) = fetch_task(&ctx, &task_id).await else {
             return ok(json!({"access": 0}));
@@ -379,6 +390,11 @@ pub async fn get_next_task(
         .unwrap_or(default_sid);
     if script_id.is_empty() {
         return super::bad("script_id is required");
+    }
+    if let super::Caller::Worker(w) = &c {
+        if w.script_id == "demo" || script_id != w.script_id {
+            return super::forbidden();
+        }
     }
     // `wait` can come from query string or body
     let wait: u64 = qp
@@ -475,6 +491,17 @@ pub async fn complete(
     let Some(task_id) = super::body_str(b.as_ref(), "task_id") else {
         return super::bad("task_id is required");
     };
+    if let super::Caller::Worker(w) = &c {
+        if w.script_id == "demo" {
+            return super::forbidden();
+        }
+        if let Some(row) = fetch_task(&ctx, &task_id).await {
+            let t_sid: String = row.try_get("script_id").unwrap_or_default();
+            if t_sid != w.script_id {
+                return super::forbidden();
+            }
+        }
+    }
     let Some(row) = fetch_task(&ctx, &task_id).await else {
         return super::bad("task not found");
     };
@@ -530,6 +557,17 @@ pub async fn fail(
     let Some(task_id) = super::body_str(b.as_ref(), "task_id") else {
         return super::bad("task_id is required");
     };
+    if let super::Caller::Worker(w) = &c {
+        if w.script_id == "demo" {
+            return super::forbidden();
+        }
+        if let Some(row) = fetch_task(&ctx, &task_id).await {
+            let t_sid: String = row.try_get("script_id").unwrap_or_default();
+            if t_sid != w.script_id {
+                return super::forbidden();
+            }
+        }
+    }
     let Some(row) = fetch_task(&ctx, &task_id).await else {
         return super::bad("task not found");
     };

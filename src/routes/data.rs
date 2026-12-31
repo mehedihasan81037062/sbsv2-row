@@ -114,8 +114,13 @@ pub async fn create_row(
     body: OptBody,
 ) -> (StatusCode, Body<Value>) {
     let b = body.map(|Body(v)| v);
-    if caller(&ctx, &headers, b.as_ref()).await.is_none() {
+    let Some(c) = caller(&ctx, &headers, b.as_ref()).await else {
         return unauthorized();
+    };
+    if let super::Caller::Worker(w) = &c {
+        if w.script_id == "demo" || w.script_id != sid {
+            return super::forbidden();
+        }
     }
     let Some(meta) = load_script(&ctx, &sid).await else {
         return not_found("script not found");
@@ -129,7 +134,7 @@ pub async fn create_row(
             return bad(&format!("missing required field: {}", c.name));
         }
     }
-    let id = uuid::Uuid::new_v4().to_string();
+    let id = super::short_id();
     let mut q = Sql::new(&format!("INSERT INTO sd_{sid} (id"));
     for c in &cols {
         q.frag(&format!(", {}", c.name));
@@ -317,8 +322,13 @@ pub async fn patch_row(
     body: OptBody,
 ) -> (StatusCode, Body<Value>) {
     let b = body.map(|Body(v)| v);
-    if caller(&ctx, &headers, b.as_ref()).await.is_none() {
+    let Some(c) = caller(&ctx, &headers, b.as_ref()).await else {
         return unauthorized();
+    };
+    if let super::Caller::Worker(w) = &c {
+        if w.script_id == "demo" || w.script_id != sid {
+            return super::forbidden();
+        }
     }
     let Some(meta) = load_script(&ctx, &sid).await else {
         return not_found("script not found");
@@ -367,8 +377,13 @@ pub async fn delete_row(
     body: OptBody,
 ) -> (StatusCode, Body<Value>) {
     let b = body.map(|Body(v)| v);
-    if caller(&ctx, &headers, b.as_ref()).await.is_none() {
+    let Some(c) = caller(&ctx, &headers, b.as_ref()).await else {
         return unauthorized();
+    };
+    if let super::Caller::Worker(w) = &c {
+        if w.script_id == "demo" || w.script_id != sid {
+            return super::forbidden();
+        }
     }
     if load_script(&ctx, &sid).await.is_none() {
         return not_found("script not found");
